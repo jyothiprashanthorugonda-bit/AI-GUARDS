@@ -1,0 +1,6 @@
+{
+  "name": "VeritasAI",
+  "description": "AI-powered multimodal image verification platform combining EXIF forensics, computer vision, OCR, NLP claim extraction, web-grounded evidence retrieval, and explainable verdict classification.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
