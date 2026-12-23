@@ -3,7 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const APP_ROOT = process.cwd();
-export const DATA_DIR = path.resolve(APP_ROOT, 'data');
+export const IS_VERCEL = Boolean(process.env.VERCEL);
+export const DATA_DIR = IS_VERCEL
+  ? path.resolve('/tmp', 'veritasai-data')
+  : path.resolve(APP_ROOT, 'data');
 export const UPLOAD_DIR = path.resolve(DATA_DIR, 'uploads');
 export const DB_PATH = process.env.VERITASAI_DB_PATH
   ? path.resolve(process.env.VERITASAI_DB_PATH)

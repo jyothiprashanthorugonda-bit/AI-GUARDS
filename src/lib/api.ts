@@ -29,6 +29,15 @@ export class ApiError extends Error {
   }
 }
 
+const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) || '')
+  .trim()
+  .replace(/\/+$/, '');
+
+function resolveApiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${API_BASE}${path}`;
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
   if (memoryToken) {
@@ -38,20 +47,34 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(path, {
-    ...options,
-    headers,
-  });
+  let res: Response;
+  try {
+    res = await fetch(resolveApiUrl(path), {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new ApiError(
+      'Unable to reach the VeritasAI backend API. Check your connection or backend server URL.',
+      0
+    );
+  }
 
   if (!res.ok) {
     let errorMsg = `Request failed (${res.status})`;
     let code: string | undefined;
-    try {
-      const errData = (await res.json()) as { error?: string; code?: string };
-      if (errData.error) errorMsg = errData.error;
-      if (errData.code) code = errData.code;
-    } catch {
-      // Fallback status text
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      try {
+        const errData = (await res.json()) as { error?: string; code?: string };
+        if (errData.error) errorMsg = errData.error;
+        if (errData.code) code = errData.code;
+      } catch {
+        // Fallback status text
+      }
+    } else if (res.status === 404) {
+      errorMsg =
+        'Backend API endpoint not found (404). This static deployment is missing the Express API server — host the full-stack server (or set VITE_API_BASE_URL to your running backend URL).';
     }
     throw new ApiError(errorMsg, res.status, code);
   }
@@ -136,7 +159,7 @@ export async function fetchAuthorizedImageBlobUrl(previewUrl: string): Promise<s
   if (memoryToken) {
     headers.set('Authorization', `Bearer ${memoryToken}`);
   }
-  const res = await fetch(previewUrl, { headers });
+  const res = await fetch(resolveApiUrl(previewUrl), { headers });
   if (!res.ok) {
     throw new Error('Could not load image preview');
   }
